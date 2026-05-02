@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Win The Day</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f0e8;
+    --gold: #c9a84c;
+    --gold-light: #e8c96a;
+    --red: #c0392b;
+    --green: #1a7a4a;
+    --gray: #1e1e1e;
+    --gray2: #2a2a2a;
+    --muted: #666;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SCREENS */
+  .screen { display: none; min-height: 100vh; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* ── SPLASH ── */
+  #splash {
+    align-items: center;
+    justify-content: center;
+    background: var(--black);
+    position: relative;
+    overflow: hidden;
+  }
+  #splash::before {
+    content: '';
+    position: absolute;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(201,168,76,0.12) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{transform:translate(-50%,-50%) scale(1)} 50%{transform:translate(-50%,-50%) scale(1.15)} }
+  .splash-inner { text-align: center; position: relative; z-index: 1; animation: fadeUp 1s ease forwards; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+  .splash-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(72px, 18vw, 120px);
+    letter-spacing: 4px;
+    line-height: 0.9;
+    color: var(--white);
+  }
+  .splash-title span { color: var(--gold); }
+  .splash-sub { font-size: 13px; letter-spacing: 6px; text-transform: uppercase; color: var(--muted); margin-top: 16px; }
+  .splash-quote {
+    max-width: 320px;
+    margin: 40px auto 0;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    font-style: italic;
+  }
+  .splash-btn {
+    margin-top: 48px;
+    background: var(--gold);
+    color: var(--black);
+    border: none;
+    padding: 16px 48px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .splash-btn:hover { background: var(--gold-light); transform: scale(1.03); }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid #1a1a1a;
+    position: sticky; top: 0;
+    background: var(--black);
+    z-index: 100;
+  }
+  .topbar-title { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 3px; color: var(--gold); }
+  .nav-btns { display: flex; gap: 8px; }
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 6px;
+    transition: color 0.2s;
+  }
+  .nav-btn.active, .nav-btn:hover { color: var(--gold); }
+
+  /* ── HOME ── */
+  #home { background: var(--black); }
+  .home-content { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 24px; }
+  .streak-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 40px;
+  }
+  .streak-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 96px;
+    line-height: 1;
+    color: var(--gold);
+  }
+  .streak-label { font-size: 11px; letter-spacing: 5px; text-transform: uppercase; color: var(--muted); }
+  .streak-fire { font-size: 32px; margin-bottom: 4px; }
+
+  .question-section { text-align: center; margin-bottom: 40px; }
+  .question-date { font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .question-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(36px, 10vw, 56px);
+    letter-spacing: 2px;
+    line-height: 1.1;
+  }
+  .question-text span { color: var(--gold); }
+
+  /* already logged today */
+  .already-logged {
+    text-align: center;
+    padding: 32px 24px;
+  }
+  .logged-result {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 64px;
+    margin-bottom: 8px;
+  }
+  .logged-result.win { color: var(--green); }
+  .logged-result.loss { color: var(--red); }
+  .logged-sub { font-size: 13px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+  .change-btn {
+    margin-top: 20px;
+    background: none;
+    border: 1px solid var(--gray2);
+    color: var(--muted);
+    padding: 10px 24px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .change-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  .answer-btns { display: flex; gap: 16px; width: 100%; max-width: 340px; }
+  .answer-btn {
+    flex: 1;
+    padding: 20px 16px;
+    border: 2px solid;
+    background: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .answer-btn.yes { border-color: var(--green); color: var(--green); }
+  .answer-btn.no { border-color: var(--red); color: var(--red); }
+  .answer-btn.yes:hover { background: var(--green); color: var(--white); transform: translateY(-2px); }
+  .answer-btn.no:hover { background: var(--red); color: var(--white); transform: translateY(-2px); }
+  .answer-btn.yes.selected { background: var(--green); color: var(--white); }
+  .answer-btn.no.selected { background: var(--red); color: var(--white); }
+
+  .note-section { width: 100%; max-width: 340px; margin-top: 24px; }
+  .note-label { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .note-input {
+    width: 100%;
+    background: var(--gray);
+    border: 1px solid var(--gray2);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 14px;
+    resize: none;
+    height: 90px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .note-input:focus { border-color: var(--gold); }
+  .note-input::placeholder { color: var(--muted); }
+
+  .save-btn {
+    width: 100%;
+    max-width: 340px;
+    margin-top: 16px;
+    background: var(--gold);
+    color: var(--black);
+    border: none;
+    padding: 18px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .save-btn:hover { background: var(--gold-light); }
+  .save-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .quote-bar {
+    padding: 20px 24px;
+    border-top: 1px solid #1a1a1a;
+    text-align: center;
+  }
+  .quote-text { font-size: 13px; font-style: italic; color: var(--muted); line-height: 1.6; }
+  .quote-author { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #444; margin-top: 6px; }
+
+  /* ── STATS ── */
+  #stats { background: var(--black); }
+  .stats-content { flex: 1; padding: 24px; overflow-y: auto; }
+  
+  .period-tabs { display: flex; gap: 0; margin-bottom: 28px; border: 1px solid var(--gray2); }
+  .period-tab {
+    flex: 1;
+    padding: 12px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .period-tab.active { background: var(--gold); color: var(--black); font-weight: 600; }
+
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--gray);
+    padding: 20px 16px;
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    line-height: 1;
+    color: var(--gold);
+  }
+  .stat-lbl { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+
+  .win-rate-bar-wrap { margin-bottom: 28px; }
+  .win-rate-lbl { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .win-rate-bar { height: 8px; background: var(--gray2); position: relative; }
+  .win-rate-fill { height: 100%; background: var(--gold); transition: width 0.6s ease; }
+  .win-rate-pct { font-family: 'Bebas Neue', sans-serif; font-size: 36px; color: var(--white); margin-top: 8px; }
+
+  .calendar-wrap { margin-bottom: 28px; }
+  .calendar-lbl { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-day {
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background: var(--gray2);
+    position: relative;
+    cursor: default;
+  }
+  .cal-day.win { background: var(--green); }
+  .cal-day.loss { background: var(--red); }
+  .cal-day.today { outline: 2px solid var(--gold); }
+  .cal-day.empty { background: transparent; }
+
+  /* ── HISTORY ── */
+  #history { background: var(--black); }
+  .history-content { flex: 1; padding: 24px; overflow-y: auto; }
+  .history-list { display: flex; flex-direction: column; gap: 10px; }
+  .history-item {
+    background: var(--gray);
+    padding: 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    border-left: 3px solid transparent;
+  }
+  .history-item.win { border-left-color: var(--green); }
+  .history-item.loss { border-left-color: var(--red); }
+  .history-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+  .history-right { flex: 1; }
+  .history-date { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
+  .history-status { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 1px; margin-top: 2px; }
+  .history-item.win .history-status { color: var(--green); }
+  .history-item.loss .history-status { color: var(--red); }
+  .history-note { font-size: 13px; color: #aaa; margin-top: 4px; line-height: 1.5; }
+  .history-empty { text-align: center; padding: 60px 24px; color: var(--muted); }
+  .history-empty-icon { font-size: 48px; margin-bottom: 16px; }
+  .history-empty-text { font-size: 14px; }
+
+  /* ── REMINDERS ── */
+  #settings-screen { background: var(--black); }
+  .settings-content { flex: 1; padding: 24px; overflow-y: auto; }
+  .settings-section { margin-bottom: 32px; }
+  .settings-section-title { font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); margin-bottom: 16px; }
+  .settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--gray2);
+  }
+  .settings-row-label { font-size: 15px; }
+  .settings-row-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .toggle {
+    width: 48px; height: 26px;
+    background: var(--gray2);
+    border-radius: 13px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    border: none;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    width: 20px; height: 20px;
+    background: var(--muted);
+    border-radius: 50%;
+    position: absolute;
+    top: 3px; left: 3px;
+    transition: all 0.2s;
+  }
+  .toggle.on { background: var(--gold); }
+  .toggle.on::after { left: 25px; background: var(--black); }
+
+  .time-input {
+    background: var(--gray);
+    border: 1px solid var(--gray2);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    padding: 10px 14px;
+    outline: none;
+    width: 120px;
+  }
+  .time-input:focus { border-color: var(--gold); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--gold);
+    color: var(--black);
+    padding: 14px 28px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    transition: transform 0.3s ease;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* CONFETTI */
+  .confetti-piece {
+    position: fixed;
+    width: 8px; height: 8px;
+    opacity: 0;
+    animation: confettiFall 1.2s ease forwards;
+    z-index: 998;
+  }
+  @keyframes confettiFall {
+    0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+    100% { opacity: 0; transform: translateY(60vh) rotate(720deg); }
+  }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash" class="screen active">
+  <div class="splash-inner">
+    <div class="splash-title">WIN<br><span>THE</span><br>DAY</div>
+    <div class="splash-sub">Daily Accountability</div>
+    <div class="splash-quote">"If you win enough days you win the week. Win enough weeks, you win the month. Win enough months, you win the year. Win enough years — you win in life."</div>
+    <button class="splash-btn" onclick="goToHome()">LET'S GO</button>
+  </div>
+</div>
+
+<!-- HOME -->
+<div id="home" class="screen">
+  <div class="topbar">
+    <div class="topbar-title">WIN THE DAY</div>
+    <div class="nav-btns">
+      <button class="nav-btn active" onclick="showScreen('home')" title="Home">🏠</button>
+      <button class="nav-btn" onclick="showScreen('stats')" title="Stats">📊</button>
+      <button class="nav-btn" onclick="showScreen('history')" title="History">📅</button>
+      <button class="nav-btn" onclick="showScreen('settings-screen')" title="Settings">⚙️</button>
+    </div>
+  </div>
+  <div class="home-content">
+    <div class="streak-badge">
+      <div class="streak-fire" id="streakFire">🔥</div>
+      <div class="streak-number" id="streakNum">0</div>
+      <div class="streak-label">Day Win Streak</div>
+    </div>
+
+    <div class="question-section">
+      <div class="question-date" id="questionDate"></div>
+      <div class="question-text">DID YOU<br><span>WIN</span><br>TODAY?</div>
+    </div>
+
+    <div id="logSection">
+      <div class="answer-btns">
+        <button class="answer-btn yes" id="yesBtn" onclick="selectAnswer('yes')">✓ YES</button>
+        <button class="answer-btn no" id="noBtn" onclick="selectAnswer('no')">✗ NO</button>
+      </div>
+      <div class="note-section">
+        <div class="note-label">Notes (optional)</div>
+        <textarea class="note-input" id="noteInput" placeholder="What happened today?"></textarea>
+      </div>
+      <button class="save-btn" id="saveBtn" onclick="saveEntry()" disabled>SAVE TODAY</button>
+    </div>
+
+    <div id="alreadyLogged" class="already-logged" style="display:none">
+      <div class="logged-result" id="loggedResult"></div>
+      <div class="logged-sub" id="loggedSub"></div>
+      <div class="history-note" id="loggedNote" style="margin-top:12px;max-width:300px"></div>
+      <button class="change-btn" onclick="changeEntry()">Change today's answer</button>
+    </div>
+  </div>
+  <div class="quote-bar">
+    <div class="quote-text" id="quoteText"></div>
+    <div class="quote-author" id="quoteAuthor"></div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div id="stats" class="screen">
+  <div class="topbar">
+    <div class="topbar-title">STATS</div>
+    <div class="nav-btns">
+      <button class="nav-btn" onclick="showScreen('home')" title="Home">🏠</button>
+      <button class="nav-btn active" onclick="showScreen('stats')" title="Stats">📊</button>
+      <button class="nav-btn" onclick="showScreen('history')" title="History">📅</button>
+      <button class="nav-btn" onclick="showScreen('settings-screen')" title="Settings">⚙️</button>
+    </div>
+  </div>
+  <div class="stats-content">
+    <div class="period-tabs">
+      <button class="period-tab active" onclick="setPeriod('week')">WEEK</button>
+      <button class="period-tab" onclick="setPeriod('month')">MONTH</button>
+      <button class="period-tab" onclick="setPeriod('year')">YEAR</button>
+      <button class="period-tab" onclick="setPeriod('all')">ALL TIME</button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-val" id="statWins">0</div><div class="stat-lbl">Wins</div></div>
+      <div class="stat-card"><div class="stat-val" id="statLosses">0</div><div class="stat-lbl">Losses</div></div>
+      <div class="stat-card"><div class="stat-val" id="statTotal">0</div><div class="stat-lbl">Days Logged</div></div>
+      <div class="stat-card"><div class="stat-val" id="statBestStreak">0</div><div class="stat-lbl">Best Streak</div></div>
+    </div>
+    <div class="win-rate-bar-wrap">
+      <div class="win-rate-lbl">Win Rate</div>
+      <div class="win-rate-bar"><div class="win-rate-fill" id="winRateFill" style="width:0%"></div></div>
+      <div class="win-rate-pct" id="winRatePct">0%</div>
+    </div>
+    <div class="calendar-wrap">
+      <div class="calendar-lbl">This Month</div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div id="history" class="screen">
+  <div class="topbar">
+    <div class="topbar-title">HISTORY</div>
+    <div class="nav-btns">
+      <button class="nav-btn" onclick="showScreen('home')" title="Home">🏠</button>
+      <button class="nav-btn" onclick="showScreen('stats')" title="Stats">📊</button>
+      <button class="nav-btn active" onclick="showScreen('history')" title="History">📅</button>
+      <button class="nav-btn" onclick="showScreen('settings-screen')" title="Settings">⚙️</button>
+    </div>
+  </div>
+  <div class="history-content">
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settings-screen" class="screen">
+  <div class="topbar">
+    <div class="topbar-title">SETTINGS</div>
+    <div class="nav-btns">
+      <button class="nav-btn" onclick="showScreen('home')" title="Home">🏠</button>
+      <button class="nav-btn" onclick="showScreen('stats')" title="Stats">📊</button>
+      <button class="nav-btn" onclick="showScreen('history')" title="History">📅</button>
+      <button class="nav-btn active" onclick="showScreen('settings-screen')" title="Settings">⚙️</button>
+    </div>
+  </div>
+  <div class="settings-content">
+    <div class="settings-section">
+      <div class="settings-section-title">Reminders</div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Daily Reminder</div>
+          <div class="settings-row-sub">Get notified to log your day</div>
+        </div>
+        <button class="toggle" id="reminderToggle" onclick="toggleReminder()"></button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Reminder Time</div>
+          <div class="settings-row-sub">When to receive the reminder</div>
+        </div>
+        <input type="time" class="time-input" id="reminderTime" value="21:00" onchange="saveReminderTime()">
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">Data</div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Reset All Data</div>
+          <div class="settings-row-sub">Delete all entries and start fresh</div>
+        </div>
+        <button class="change-btn" onclick="resetData()">RESET</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">About</div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Win The Day</div>
+          <div class="settings-row-sub">Version 1.0 — Built for accountability</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──
+const STORAGE_KEY = 'wtd_entries';
+const SETTINGS_KEY = 'wtd_settings';
+
+function getData() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
+}
+function saveData(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+function getSettings() {
+  try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || { reminder: false, time: '21:00' }; } catch { return { reminder: false, time: '21:00' }; }
+}
+function saveSettings(s) { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); }
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ── QUOTES ──
+const quotes = [
+  { text: "Win the day. Every single day.", author: "— Win The Day" },
+  { text: "You don't rise to the level of your goals, you fall to the level of your systems.", author: "— James Clear" },
+  { text: "The secret of getting ahead is getting started.", author: "— Mark Twain" },
+  { text: "It's not about perfect. It's about effort.", author: "— Jillian Michaels" },
+  { text: "Small daily improvements over time lead to stunning results.", author: "— Robin Sharma" },
+  { text: "Discipline is the bridge between goals and accomplishment.", author: "— Jim Rohn" },
+  { text: "Do the hard things. The easy things will take care of themselves.", author: "— Unknown" },
+  { text: "One day or day one. You decide.", author: "— Unknown" },
+  { text: "Your only competition is who you were yesterday.", author: "— Unknown" },
+  { text: "Make today count. You'll never get it back.", author: "— Win The Day" },
+];
+
+let selectedAnswer = null;
+
+// ── NAV ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'stats') renderStats();
+  if (id === 'history') renderHistory();
+  if (id === 'settings-screen') renderSettings();
+  if (id === 'home') renderHome();
+}
+
+function goToHome() {
+  showScreen('home');
+}
+
+// ── HOME ──
+function renderHome() {
+  const data = getData();
+  const key = todayKey();
+  const today = data[key];
+
+  // date
+  const d = new Date();
+  const days = ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  document.getElementById('questionDate').textContent = `${days[d.getDay()]} · ${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+
+  // streak
+  const streak = calcStreak(data);
+  document.getElementById('streakNum').textContent = streak;
+  document.getElementById('streakFire').textContent = streak >= 7 ? '🔥🔥' : streak >= 3 ? '🔥' : '💪';
+
+  // quote
+  const q = quotes[Math.floor(Math.random() * quotes.length)];
+  document.getElementById('quoteText').textContent = `"${q.text}"`;
+  document.getElementById('quoteAuthor').textContent = q.author;
+
+  if (today) {
+    document.getElementById('logSection').style.display = 'none';
+    document.getElementById('alreadyLogged').style.display = 'block';
+    const res = document.getElementById('loggedResult');
+    res.textContent = today.win ? '✓ WIN' : '✗ LOSS';
+    res.className = 'logged-result ' + (today.win ? 'win' : 'loss');
+    document.getElementById('loggedSub').textContent = today.win ? 'You crushed it today.' : "Tomorrow is a new battle.";
+    document.getElementById('loggedNote').textContent = today.note || '';
+  } else {
+    document.getElementById('logSection').style.display = 'flex';
+    document.getElementById('logSection').style.flexDirection = 'column';
+    document.getElementById('logSection').style.alignItems = 'center';
+    document.getElementById('alreadyLogged').style.display = 'none';
+    selectedAnswer = null;
+    document.getElementById('yesBtn').classList.remove('selected');
+    document.getElementById('noBtn').classList.remove('selected');
+    document.getElementById('noteInput').value = '';
+    document.getElementById('saveBtn').disabled = true;
+  }
+}
+
+function selectAnswer(ans) {
+  selectedAnswer = ans;
+  document.getElementById('yesBtn').classList.toggle('selected', ans === 'yes');
+  document.getElementById('noBtn').classList.toggle('selected', ans === 'no');
+  document.getElementById('saveBtn').disabled = false;
+}
+
+function saveEntry() {
+  if (!selectedAnswer) return;
+  const data = getData();
+  const key = todayKey();
+  const isWin = selectedAnswer === 'yes';
+  data[key] = { win: isWin, note: document.getElementById('noteInput').value.trim(), ts: Date.now() };
+  saveData(data);
+  if (isWin) spawnConfetti();
+  showToast(isWin ? '🏆 DAY WON!' : '💪 LOGGED. GET IT TOMORROW');
+  setTimeout(() => renderHome(), 400);
+}
+
+function changeEntry() {
+  const data = getData();
+  delete data[todayKey()];
+  saveData(data);
+  renderHome();
+}
+
+// ── STREAK ──
+function calcStreak(data) {
+  let streak = 0;
+  const d = new Date();
+  while (true) {
+    const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (!data[k]) break;
+    if (!data[k].win) break;
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
+function calcBestStreak(data) {
+  const keys = Object.keys(data).sort();
+  let best = 0, cur = 0;
+  for (const k of keys) {
+    if (data[k].win) { cur++; best = Math.max(best, cur); }
+    else cur = 0;
+  }
+  return best;
+}
+
+// ── STATS ──
+let currentPeriod = 'week';
+function setPeriod(p) {
+  currentPeriod = p;
+  document.querySelectorAll('.period-tab').forEach((t,i) => {
+    t.classList.toggle('active', ['week','month','year','all'][i] === p);
+  });
+  renderStats();
+}
+
+function renderStats() {
+  const data = getData();
+  const now = new Date();
+  const filtered = Object.entries(data).filter(([k]) => {
+    const d = new Date(k);
+    if (currentPeriod === 'week') {
+      const weekAgo = new Date(now); weekAgo.setDate(now.getDate() - 7);
+      return d >= weekAgo;
+    } else if (currentPeriod === 'month') {
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    } else if (currentPeriod === 'year') {
+      return d.getFullYear() === now.getFullYear();
+    }
+    return true;
+  });
+
+  const wins = filtered.filter(([,v]) => v.win).length;
+  const losses = filtered.filter(([,v]) => !v.win).length;
+  const total = filtered.length;
+  const rate = total ? Math.round(wins / total * 100) : 0;
+
+  document.getElementById('statWins').textContent = wins;
+  document.getElementById('statLosses').textContent = losses;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statBestStreak').textContent = calcBestStreak(data);
+  document.getElementById('winRateFill').style.width = rate + '%';
+  document.getElementById('winRatePct').textContent = rate + '%';
+
+  renderCalendar(data);
+}
+
+function renderCalendar(data) {
+  const grid = document.getElementById('calendarGrid');
+  grid.innerHTML = '';
+  const now = new Date();
+  const year = now.getFullYear(), month = now.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const todayD = now.getDate();
+
+  for (let i = 0; i < firstDay; i++) {
+    const el = document.createElement('div');
+    el.className = 'cal-day empty';
+    grid.appendChild(el);
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    const k = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const el = document.createElement('div');
+    el.className = 'cal-day';
+    if (data[k]) el.classList.add(data[k].win ? 'win' : 'loss');
+    if (day === todayD) el.classList.add('today');
+    grid.appendChild(el);
+  }
+}
+
+// ── HISTORY ──
+function renderHistory() {
+  const data = getData();
+  const list = document.getElementById('historyList');
+  const entries = Object.entries(data).sort((a,b) => b[0].localeCompare(a[0]));
+  if (!entries.length) {
+    list.innerHTML = `<div class="history-empty"><div class="history-empty-icon">📋</div><div class="history-empty-text">No entries yet.<br>Start logging your days!</div></div>`;
+    return;
+  }
+  list.innerHTML = entries.map(([k, v]) => {
+    const d = new Date(k);
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const dateStr = `${days[d.getDay()]}, ${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+    return `<div class="history-item ${v.win ? 'win' : 'loss'}">
+      <div class="history-icon">${v.win ? '✅' : '❌'}</div>
+      <div class="history-right">
+        <div class="history-date">${dateStr}</div>
+        <div class="history-status">${v.win ? 'WIN' : 'LOSS'}</div>
+        ${v.note ? `<div class="history-note">${v.note}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── SETTINGS ──
+function renderSettings() {
+  const s = getSettings();
+  const t = document.getElementById('reminderToggle');
+  t.classList.toggle('on', !!s.reminder);
+  document.getElementById('reminderTime').value = s.time || '21:00';
+}
+
+function toggleReminder() {
+  const s = getSettings();
+  s.reminder = !s.reminder;
+  saveSettings(s);
+  renderSettings();
+  if (s.reminder) requestNotificationPermission();
+  showToast(s.reminder ? 'REMINDERS ON' : 'REMINDERS OFF');
+}
+
+function saveReminderTime() {
+  const s = getSettings();
+  s.time = document.getElementById('reminderTime').value;
+  saveSettings(s);
+  showToast('REMINDER TIME SAVED');
+}
+
+function requestNotificationPermission() {
+  if ('Notification' in window) {
+    Notification.requestPermission().then(p => {
+      if (p === 'granted') showToast('NOTIFICATIONS ENABLED');
+      else showToast('ENABLE IN BROWSER SETTINGS');
+    });
+  } else {
+    showToast('ADD TO HOME SCREEN FOR REMINDERS');
+  }
+}
+
+function resetData() {
+  if (confirm('Delete ALL entries? This cannot be undone.')) {
+    localStorage.removeItem(STORAGE_KEY);
+    showToast('DATA RESET');
+    renderHome();
+  }
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── CONFETTI ──
+function spawnConfetti() {
+  const colors = ['#c9a84c','#e8c96a','#1a7a4a','#f5f0e8'];
+  for (let i = 0; i < 40; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `
+      left: ${Math.random()*100}vw;
+      top: ${Math.random()*30}vh;
+      background: ${colors[Math.floor(Math.random()*colors.length)]};
+      animation-delay: ${Math.random()*0.5}s;
+      transform: rotate(${Math.random()*360}deg);
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1500);
+  }
+}
+
+// ── INIT ──
+renderHome();
+</script>
+</body>
+</html>
